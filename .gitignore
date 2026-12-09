@@ -1,0 +1,8 @@
+# IDE settings
+.idea/
+*.iml
+
+# macOS metadata
+.DS_Store
+.AppleDouble/
+._*

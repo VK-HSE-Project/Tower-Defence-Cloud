@@ -1,0 +1,17 @@
+# Gradle and Kotlin caches, build output, and local SDK settings
+.gradle/
+.kotlin/
+/build/
+local.properties
+/captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.apks
+
+# Local signing files
+*.jks
+*.keystore
+keystore.properties
+key.properties
