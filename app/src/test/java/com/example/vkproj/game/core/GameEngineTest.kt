@@ -42,6 +42,41 @@ class GameEngineTest {
     }
 
     @Test
+    fun severalStepsGiveSameResultAsOneLongStep() {
+        engine.start()
+        val oneStep = engine.step(2.5).state
+
+        engine.reset()
+        engine.start()
+        repeat(5) { engine.step(0.5) }
+
+        assertEquals(oneStep, engine.snapshot())
+    }
+
+    @Test
+    fun enemiesFollowTheirOwnRoutes() {
+        val secondRoute = GameRoute("right", listOf(GamePoint(1.0, 1.0), GamePoint(5.0, 1.0)))
+        val twoRouteMap = GameMap(10.0, 10.0, listOf(route, secondRoute))
+        val secondEnemy = EnemySpec("mob-2", "photo-2", "right", speed = 2.0)
+        val game = GameEngine(twoRouteMap, listOf(enemy, secondEnemy))
+
+        game.start()
+        val enemies = game.step(0.5).state.enemies
+
+        assertEquals(GamePoint(1.0, 2.0), enemies.single { it.id == "mob-1" }.position)
+        assertEquals(GamePoint(2.0, 1.0), enemies.single { it.id == "mob-2" }.position)
+    }
+
+    @Test
+    fun samePhotoCannotBeUsedForTwoEnemies() {
+        val duplicatePhoto = enemy.copy(id = "mob-2")
+
+        assertThrows(IllegalArgumentException::class.java) {
+            GameEngine(map, listOf(enemy, duplicatePhoto))
+        }
+    }
+
+    @Test
     fun reachingBaseFinishesGameAndReportsEnemyOnlyOnce() {
         engine.start()
         val result = engine.step(4.0)
@@ -56,7 +91,7 @@ class GameEngineTest {
     }
 
     @Test
-    fun gameContinuesWhileAnotherEnemyIsMoving() {
+    fun eachStepReportsOnlyNewArrivals() {
         val slowEnemy = EnemySpec("mob-2", "photo-2", "main", speed = 1.0)
         val game = GameEngine(map, listOf(enemy, slowEnemy))
         game.start()
@@ -66,6 +101,11 @@ class GameEngineTest {
         assertEquals("mob-1", state.reachedBase.single().enemyId)
         assertEquals("mob-2", state.enemies.single().id)
         assertEquals(GamePoint(1.0, 5.0), state.enemies.single().position)
+
+        val lastStep = game.step(4.5)
+        assertEquals(GameStatus.FINISHED, lastStep.state.status)
+        assertEquals("mob-2", lastStep.reachedBase.single().enemyId)
+        assertEquals(listOf("mob-1", "mob-2"), lastStep.state.reachedBase.map { it.enemyId })
     }
 
     @Test
